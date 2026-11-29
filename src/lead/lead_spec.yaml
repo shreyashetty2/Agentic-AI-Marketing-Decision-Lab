@@ -63,8 +63,7 @@ steps:
     runs:
       - src/modeling/model3_sure_things.py --processed {tables}
     inputs: ["{tables}/model3_table.parquet", src/modeling/model3_sure_things.py]
-    outputs: ["{tables}/model3_sure_things.json"]
-    outputs: ["{evals}/model{n}/verdict.json"]
+    outputs: ["{tables}/model3_sure_things.json", "{tables}/model3_sure_things_households.parquet"]
 
 # {proposals}: in a normal run, the ideas a person approved in {models}/model{n}/proposals.yaml are tested
 # as extra options (--proposals --iteration R, R = the latest round approved); approving one is a change to
