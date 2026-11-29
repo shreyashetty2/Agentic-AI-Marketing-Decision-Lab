@@ -10,7 +10,7 @@ from lib.style import ACCENT, INK_MUTED
 
 # One hue, thin marks, 3px rounded data-ends, recessive gridlines: references/marks-and-anatomy.md.
 BAR = {"color": ACCENT, "cornerRadiusTopLeft": 3, "cornerRadiusTopRight": 3}
-AXIS = alt.Axis(domain=False, tickColor=INK_MUTED, labelColor=INK_MUTED, gridColor="#e1e0d9")
+AXIS = alt.Axis(domain=False, tickColor=INK_MUTED, labelColor=INK_MUTED, gridColor="#e1e0d9", labelLimit=320)
 
 
 def _finalize(chart: alt.Chart) -> alt.Chart:
@@ -72,3 +72,32 @@ def feature_importance_chart(importances: dict) -> None:
         x=alt.X("importance", title=None, axis=AXIS),
         y=alt.Y("feature", sort=df["feature"].tolist(), title=None, axis=AXIS))
     st.altair_chart(_finalize(chart), use_container_width=True)
+
+
+def bar(df: pd.DataFrame, x: str, y: str, *, sort=None, color: str = ACCENT, y_title: str = "", height: int = 260,
+        tooltip: list | None = None, horizontal: bool = False, y_format: str = "") -> None:
+    """One bar chart in the app's look: rounded data-ends, quiet grid, optional order and hover details."""
+    tips = tooltip or [x, y]
+    if horizontal:
+        enc = dict(y=alt.Y(x, sort=sort or "-x", title=None, axis=AXIS), x=alt.X(y, title=y_title or None, axis=alt.Axis(
+            domain=False, tickColor=INK_MUTED, labelColor=INK_MUTED, gridColor="#e1e0d9", format=y_format)))
+        mark = alt.Chart(df).mark_bar(color=color, cornerRadiusTopRight=4, cornerRadiusBottomRight=4)
+    else:
+        enc = dict(x=alt.X(x, sort=sort, title=None, axis=AXIS), y=alt.Y(y, title=y_title or None, axis=alt.Axis(
+            domain=False, tickColor=INK_MUTED, labelColor=INK_MUTED, gridColor="#e1e0d9", format=y_format)))
+        mark = alt.Chart(df).mark_bar(color=color, cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+    st.altair_chart(_finalize(mark.encode(tooltip=tips, **enc).properties(height=height)), use_container_width=True)
+
+
+def heatmap(df: pd.DataFrame, x: str, y: str, value: str, *, x_order=None, y_order=None, height: int = 260,
+            tooltip: list | None = None, value_format: str = ".3f") -> None:
+    """Two traits against each other, shaded by one value (darker green = higher)."""
+    base = alt.Chart(df).encode(
+        x=alt.X(x, sort=x_order, title=None, axis=alt.Axis(labelAngle=0, labelColor=INK_MUTED, domain=False)),
+        y=alt.Y(y, sort=y_order, title=None, axis=alt.Axis(labelColor=INK_MUTED, domain=False)))
+    rect = base.mark_rect(cornerRadius=4).encode(
+        color=alt.Color(value, scale=alt.Scale(range=["#eef7f1", "#8fd3a6", "#118a43", "#05301a"]), legend=None),
+        tooltip=tooltip or [x, y, value])
+    text = base.mark_text(fontSize=11).encode(text=alt.Text(value, format=value_format),
+                                              color=alt.condition(alt.datum[value] > df[value].median(), alt.value("white"), alt.value("#0b1f14")))
+    st.altair_chart(_finalize(alt.layer(rect, text).properties(height=height)), use_container_width=True)
