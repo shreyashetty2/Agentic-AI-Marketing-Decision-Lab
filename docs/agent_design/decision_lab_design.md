@@ -147,7 +147,7 @@ scientist's job, and the lead agent's).
   together (held-back rows, two models marked in use, a household scored twice).
 - `src/decision/menu.py` — the menu, the three rules and every calculation.
 - `src/decision/assistant.py` — one chat turn: Gemini fills the form as a function call, the menu answers, Gemini
-  explains. `app/lib/chat.py` and `app/pages/4_Ask_the_Decision_Lab.py` put it on the page, with the steps under
+  explains. `app/lib/chat.py` and `app/views/4_Ask_the_Decision_Lab.py` put it on the page, with the steps under
   "How this was worked out" and a download button for any list.
 - `tests/decision/` — the calculations against hand-worked numbers, the table against the agents' own files (it
   reproduces the Week 10 count: mailing the top half reaches 594 of 707 redeemers), and the chat loop with a fake
