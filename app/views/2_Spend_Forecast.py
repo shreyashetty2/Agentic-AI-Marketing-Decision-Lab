@@ -7,11 +7,10 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lib.charts import population_breakdown, score_histogram  # noqa: E402
 from lib.data import load_predictions, load_run_summary, step, with_demographics  # noqa: E402
-from lib.style import explainer, inject  # noqa: E402
+from lib.style import explainer, hero  # noqa: E402
 
-st.set_page_config(page_title="Spend Forecast", layout="wide")
-inject()
-st.title("Spend Forecast")
+hero("Spend Forecast", "What is a mailed household worth? Forecast the dollars a household spends on the campaign's "
+     "products, and see who spends most.", eyebrow="Tool 2 of 3", chips=("Dollar forecast", "By segment"))
 explainer(2)
 
 summary = load_run_summary()

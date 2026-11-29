@@ -11,7 +11,7 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parents[2]
 PROCESSED = ROOT / "data/processed"
 sys.path.insert(0, str(ROOT / "src"))   # the Lab's engine (src/decision) and the models it loads (src/modeling)
-from decision.table import in_use_rows  # noqa: E402
+from decision.table import build as build_lab_table, in_use_rows  # noqa: E402
 
 MODEL_NAMES = {
     1: "Redemption Likelihood",
@@ -59,6 +59,22 @@ def load_demographics() -> pd.DataFrame:
 
 def with_demographics(predictions: pd.DataFrame) -> pd.DataFrame:
     return predictions.merge(load_demographics(), on="household_key", how="left")
+
+
+@st.cache_data(ttl=300)
+def load_lab_table() -> pd.DataFrame:
+    """The Decision Lab's one clean table (src/decision/table.py): one row per household per campaign with every
+    model's score, the outcome, the campaign's type and the household's traits. The pages that filter and compare
+    read this, so they show the same numbers the chat does."""
+    return build_lab_table(PROCESSED)
+
+
+@st.cache_data(ttl=300)
+def load_sure_things_households() -> pd.DataFrame:
+    """The sure-things classifier's per-household predictions and what really happened, for its accuracy chart."""
+    path = PROCESSED / "model3_sure_things_households.parquet"
+    return pd.read_parquet(path) if path.exists() else pd.DataFrame(
+        columns=["household_key", "campaign", "p_sure_thing", "actually_bought_without_redeeming"])
 
 
 @st.cache_data(ttl=60)

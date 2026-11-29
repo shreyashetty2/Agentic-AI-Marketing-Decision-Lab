@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lib.data import DEMOGRAPHIC_LABELS, load_model_table, load_predictions, load_run_summary, step, with_demographics  # noqa: E402
 from lib.charts import _natural_key  # noqa: E402
 from lib.plan import NO_RECORD, all_campaigns, campaign_overview, capture_curve, forecast_inflation, list_mix, plan  # noqa: E402
-from lib.style import ACCENT, INK_MUTED, explainer, inject, status_badge  # noqa: E402
+from lib.style import ACCENT, INK_MUTED, explainer, hero, status_badge  # noqa: E402
 
 RULE_COLOR = "#2a78d6"   # palette slot 1 (blue): validated against the accent green, light mode, CVD-safe
 REFERENCE = "#898781"    # muted ink for the random-mailing reference line
@@ -26,9 +26,8 @@ SHORT = {"coupon_lines_per_week_26w": "Coupon lines / week", "coupon_lines_per_w
          "campaign_product_spend_per_week_26w": "Campaign-product spend ($ / week)",
          "spend_per_week_26w": "Spend ($ / week)", "trips_per_week_26w": "Trips / week"}
 
-st.set_page_config(page_title="Redemption Likelihood", layout="wide")
-inject()
-st.title("Redemption Likelihood")
+hero("Redemption Likelihood", "Who will use the coupon? Plan a mailing for one campaign: how deep to go, who is on "
+     "the list, and what it should reach.", eyebrow="Tool 1 of 3", chips=("Plan a mailing", "Back-test", "Who is left out"))
 explainer(1)
 
 summary = load_run_summary()
