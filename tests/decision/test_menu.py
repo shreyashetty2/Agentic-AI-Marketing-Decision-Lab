@@ -232,3 +232,14 @@ def test_describe_code_accepts_a_trait_or_one_of_its_values(lab, said, trait):
 @pytest.mark.parametrize("said", ["1", "income", "", None])
 def test_describe_code_asks_when_the_word_is_ambiguous_or_unknown(lab, said):
     assert lab.describe_code(said).status == "ask"     # "1" is a value of both kids and classification_4
+
+
+def test_sure_thing_answers_carry_the_classifiers_own_caution_not_uplifts():
+    from decision.menu import Lab
+    from decision_helpers import toy_products, toy_redemptions, toy_table
+    table = toy_table().assign(buy_anyway=0.6)
+    lab = Lab(table, toy_products(), toy_redemptions(), cautions={3: "UPLIFT NOT SIGNED OFF"},
+              measure_cautions={"buy_anyway": "CLASSIFIER ROUGH GUIDE"})
+    r = lab.answer({"how": "summary", "measure": "buy_anyway", "campaign": 1})
+    assert r.status == "answer"
+    assert r.warnings == ["CLASSIFIER ROUGH GUIDE"]
