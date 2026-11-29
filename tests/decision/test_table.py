@@ -151,3 +151,11 @@ def test_sure_things_come_from_the_classifiers_per_household_file(tmp_path):
                   "actually_bought_without_redeeming": [1, 0]}).to_parquet(tmp_path / "model3_sure_things_households.parquet")
     out = T.sure_things(tmp_path)
     assert out["buy_anyway"].tolist() == [0.9, 0.2]
+
+
+def test_sure_things_caution_quotes_the_classifiers_own_accuracy(tmp_path):
+    import json
+    assert T.sure_things_caution(tmp_path) == ""
+    (tmp_path / "model3_sure_things.json").write_text(json.dumps({"auc": 0.6748, "base_rate": 0.5379, "top_fifth_rate": 0.7292}))
+    text = T.sure_things_caution(tmp_path)
+    assert "72.9%" in text and "53.8%" in text and "0.67" in text
