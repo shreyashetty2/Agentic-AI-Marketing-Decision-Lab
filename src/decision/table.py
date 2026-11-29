@@ -115,6 +115,20 @@ def sure_things(processed: Path = PROCESSED) -> pd.DataFrame:
     return df.rename(columns={"p_sure_thing": "buy_anyway"})[[*KEY, "buy_anyway"]]
 
 
+def sure_things_caution(processed: Path = PROCESSED) -> str:
+    """The sure-things classifier's own accuracy, in plain words, from its saved report (model3_sure_things.json).
+    Blank if that report isn't there. It is a separate model from Campaign Uplift, so its answers carry this
+    instead of Campaign Uplift's sign-off warning."""
+    path = processed / "model3_sure_things.json"
+    if not path.exists():
+        return ""
+    r = json.loads(path.read_text())
+    return ("This comes from the sure-things classifier, a rough guide rather than a precise one. On campaigns it "
+            f"hadn't seen, of the fifth of households it ranked most likely to buy anyway, {r['top_fifth_rate']:.1%} really "
+            f"did buy without redeeming, against {r['base_rate']:.1%} of mailed households overall "
+            f"(AUC {r['auc']:.2f}, where 0.5 is a coin flip).")
+
+
 def build(processed: Path = PROCESSED, modeling_dir: Path | None = None) -> pd.DataFrame:
     """The table. Rows: every household-campaign any model scores. A score is blank where its model doesn't
     cover that household or campaign -- Redemption Likelihood and Spend Forecast score mailed households only;
