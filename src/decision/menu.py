@@ -25,7 +25,7 @@ MEASURES = {
                          "plain": "expected dollars from mailing the household (chance it redeems x spend if it does)"},
     "uplift": {"column": "uplift", "models": (3,), "tool": "Campaign Uplift", "unit": "share", "total_as": "expected extra buyers",
                "plain": "extra chance the household buys the campaign's products because it was mailed"},
-    "buy_anyway": {"column": "buy_anyway", "models": (3,), "tool": "Sure-things classifier", "unit": "share",
+    "buy_anyway": {"column": "buy_anyway", "models": (), "tool": "Sure-things classifier", "unit": "share",
                    "total_as": "expected households that would buy without redeeming",
                    "plain": "chance the household buys the campaign's products without using the coupon (a sure thing: "
                             "mailing it is a likely wasted send)"},
@@ -90,11 +90,14 @@ class Lab:
     """The menu over one clean table. `campaign_products` / `category_redemptions`: decision/table.py's."""
 
     def __init__(self, table: pd.DataFrame, campaign_products: pd.DataFrame, category_redemptions: pd.DataFrame,
-                 cautions: dict[int, str] | None = None):
+                 cautions: dict[int, str] | None = None, measure_cautions: dict[str, str] | None = None):
         """cautions: model number -> why the team's Evaluation Agent hasn't signed that model off
-        (decision/table.py's `cautions`). Every answer built on that model carries it as a warning."""
+        (decision/table.py's `cautions`). Every answer built on that model carries it as a warning.
+        measure_cautions: the same for a measure that has no model of its own to sign off (buy_anyway comes from the
+        sure-things classifier), keyed by measure name."""
         self.table, self.products, self.redemptions = table, campaign_products, category_redemptions
         self.cautions = cautions or {}
+        self.measure_cautions = measure_cautions or {}
         self.all_campaigns = sorted(set(campaign_products["campaign"]) | set(table["campaign"]))
         self.redemptions = category_redemptions[~category_redemptions["category"].str.strip().isin(NOT_CATEGORIES)]
         self.categories = sorted(self.redemptions["category"].unique())
@@ -178,6 +181,7 @@ class Lab:
         measure = MEASURES.get(form.get("measure"))
         if result.status == "answer" and measure:
             result.warnings += [self.cautions[m] for m in measure["models"] if m in self.cautions]
+            result.warnings += [self.measure_cautions[form["measure"]]] if self.measure_cautions.get(form["measure"]) else []
         return result
 
     def _answer(self, form: dict) -> Result:
