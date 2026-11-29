@@ -7,20 +7,26 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 SUMMARY = ROOT / "data/processed/lead_agent/run_summary.json"
 pytestmark = pytest.mark.skipif(not SUMMARY.exists(), reason="no Lead Agent run in data/processed")
-PAGES = ["app/Overview.py", "app/pages/1_Redemption_Likelihood.py", "app/pages/2_Spend_Forecast.py",
-         "app/pages/3_Campaign_Uplift.py"]
+PAGES = ["views/0_Home.py", "views/1_Redemption_Likelihood.py", "views/2_Spend_Forecast.py", "views/3_Campaign_Uplift.py",
+         "views/4_Ask_the_Decision_Lab.py", "views/5_Campaign_Revenue.py"]
+
+
+def open_page(page: str):
+    """The app as a visitor sees it: through the router (app/Overview.py), which draws the side chat and links pages."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(str(ROOT / "app/Overview.py"), default_timeout=180).run()
+    assert not at.exception, at.exception
+    return at if page == PAGES[0] else at.switch_page(page).run()
 
 
 @pytest.mark.parametrize("page", PAGES)
 def test_page_renders_without_errors(page):
-    from streamlit.testing.v1 import AppTest
-    at = AppTest.from_file(str(ROOT / page), default_timeout=120).run()
+    at = open_page(page)
     assert not at.exception, at.exception
 
 
 def test_redemption_page_follows_the_controls():
-    from streamlit.testing.v1 import AppTest
-    at = AppTest.from_file(str(ROOT / PAGES[1]), default_timeout=120).run()
+    at = open_page(PAGES[1])
     from lib.plan import list_size
     at.slider[0].set_value(50).run()
     assert not at.exception
@@ -47,3 +53,13 @@ def test_plan_matches_the_evaluation_agent_on_real_data():
     verdict = json.loads((ROOT / "data/processed/evaluation_agent/model1/verdict.json").read_text())
     owner = verdict.get("owner_model", "owner_forest")
     assert set(preds["candidate_id"]) == {owner}
+
+
+def test_uplift_page_filters_narrow_the_view():
+    """A campaign filter shrinks the households in view, and the page still renders."""
+    at = open_page(PAGES[3])
+    everyone = next(c.value for c in at.caption if "rows in view" in c.value)
+    at.multiselect(key="u3_campaign").select(at.multiselect(key="u3_campaign").options[0]).run()
+    assert not at.exception, at.exception
+    one = next(c.value for c in at.caption if "rows in view" in c.value)
+    assert int(one.split("**")[1].replace(",", "")) < int(everyone.split("**")[1].replace(",", ""))
