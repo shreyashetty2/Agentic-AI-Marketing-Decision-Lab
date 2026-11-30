@@ -1,12 +1,6 @@
 # Lead Agent rules: answers a person gave to the lead agent's questions (src/lead/rules.py).
 # Each one is reported as answered instead of asked again. Written by `rules.py approve`; edit with care.
 rules:
-- question: evaluation:1:measure_note
-  rule: 'Model 1''s options are picked by within-campaign AUC (smoother) and the winner is graded by redeemers caught
-    in the top 20%: picking by redeemers caught would jump by whole households and pick partly by luck.'
-  answer: Yes, obvious decision.
-  decided_by: Pranav Jain
-  decided_on: '2026-10-20'
 - question: evaluation:1:MOD-07
   rule: A test campaign with too little finished history before it is left out of comparing options; options cannot
     be compared fairly on it. The summary says how many campaigns the comparison covers.
@@ -33,3 +27,12 @@ rules:
     is the common-support fix I'd been planning to add separately -- no need to build a second one.
   decided_by: Shreya Shetty
   decided_on: '2026-10-21'
+- question: evaluation:1:measure_note
+  rule: Model 1's options are picked by within-campaign AUC (smoother), and the winner is graded by redeemers caught,
+    averaged over mailing the top 5% to 50% of each campaign's list (within_campaign_capture_avg). The top 20% is
+    still reported. The marketer picks the mailing depth in the Decision Lab, and the average is about twice as
+    steady as the top 20% alone.
+  answer: Accepted, as proposed 10/24 in reports/model1_final_report.md. The Evaluation Agent already uses this
+    as Model 1's main measure.
+  decided_by: John Won
+  decided_on: '2026-11-29'
