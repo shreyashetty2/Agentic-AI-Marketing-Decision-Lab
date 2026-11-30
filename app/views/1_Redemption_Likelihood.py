@@ -11,6 +11,7 @@ import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.nav import PAGES  # noqa: E402
 from lib.data import DEMOGRAPHIC_LABELS, load_model_table, load_predictions, load_run_summary, step, with_demographics  # noqa: E402
 from lib.charts import _natural_key  # noqa: E402
 from lib.plan import NO_RECORD, all_campaigns, campaign_overview, capture_curve, forecast_inflation, list_mix, plan  # noqa: E402
@@ -96,6 +97,11 @@ if p["redeemers"]:
          help="Same list size for all three. Of everyone in this campaign who redeemed, the share on the list.")
 else:
     tile(m4, "Redeemers reached", "n/a", "no redeemers in this campaign")
+
+st.caption("Use this list to choose who to mail. Expected revenue (chance of redeeming times expected spend) gives "
+           "the dollar size of a list but does not pick a better list than the chance of redeeming alone.")
+st.page_link(PAGES["revenue"]["path"], label="Expected revenue by campaign: Compare Campaigns",
+             icon=PAGES["revenue"]["icon"])
 
 curve = capture_curve(view)
 if not curve.empty:
