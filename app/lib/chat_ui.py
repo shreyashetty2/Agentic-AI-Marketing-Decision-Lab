@@ -5,11 +5,17 @@ import streamlit as st
 from lib.chat import ask, credentials_ok
 from lib.nav import PAGES, pages_for
 
+# Starter questions. Each answers in one go, with no follow-up question; the live eval's "starters" set
+# (tests/decision/questions.yaml) checks that, and tests/app/test_starters.py keeps the two lists in step.
 DOCK_EXAMPLES = [
-    "Who should we mail in campaign 17?",
-    "Which households would buy anyway?",
-    "What does campaign Type A mean?",
+    "Which homeowner groups are most likely to use the coupon in campaign 18?",
+    "How many mailed households in campaign 17 would have bought anyway?",
+    "Which products do people buy without using the coupon?",
     "We are planning a new Type B campaign, who should we target?",
+]
+ASK_EXAMPLES = DOCK_EXAMPLES + [
+    "What percent of coupons actually get redeemed?",
+    "Give me the 50 households most likely to use the coupon in campaign 16.",
 ]
 
 

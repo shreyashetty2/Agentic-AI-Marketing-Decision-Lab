@@ -10,6 +10,7 @@
 #              campaign to suggest a nearby question is fine)
 #   says:      the final answer must contain each of these words or numbers (on its own, or with any of the above)
 #   never_says: the final answer must contain none of these (e.g. a claim the data can't support)
+#   no_ask:    true -- no call may come back asking a follow-up question (it must answer in one go)
 #
 # design: shaped the menu (the 11/13 mentor meeting). held_back: written after the menu was fixed and never used
 # to change it -- run once per change. team: the team's own sample questions and the point each answer must make
@@ -90,3 +91,22 @@ team:
     says: ["household size"]
     never_says: ["household size is 2", "2 people", "two people", "2-person", "two-person"]
 
+# starters: the chat's suggested questions (app/lib/chat_ui.py ASK_EXAMPLES, in the same order). A marketer's first
+# click, so each must answer in one go.
+starters:
+  - q: "Which homeowner groups are most likely to use the coupon in campaign 18?"
+    form: {tool: answer, how: by_segment, segment_by: homeowner, campaign: 18}
+    no_ask: true
+  - q: "How many mailed households in campaign 17 would have bought anyway?"
+    form: {tool: answer, measure: buy_anyway, campaign: 17}
+    no_ask: true
+  - q: "Which products do people buy without using the coupon?"
+    no_ask: true
+  - q: "We are planning a new Type B campaign, who should we target?"
+    no_ask: true
+  - q: "What percent of coupons actually get redeemed?"
+    says: ["12.3"]
+    no_ask: true
+  - q: "Give me the 50 households most likely to use the coupon in campaign 16."
+    form: {tool: answer, how: top, campaign: 16, top_n: 50}
+    no_ask: true

@@ -14,11 +14,11 @@ spec.loader.exec_module(ev)
 
 def test_every_question_names_exactly_one_kind_of_expectation_using_real_menu_names():
     sets = yaml.safe_load(ev.QUESTIONS.read_text())
-    assert set(sets) == {"design", "held_back", "team"}
+    assert set(sets) == {"design", "held_back", "team", "starters"}
     tools = {t["name"] for t in TOOLS}
-    for case in sets["design"] + sets["held_back"] + sets["team"]:
+    for case in sets["design"] + sets["held_back"] + sets["team"] + sets["starters"]:
         assert sum(k in case for k in ("form", "status", "no_answer")) <= 1, case["q"]
-        assert any(k in case for k in ("form", "status", "no_answer", "says", "never_says")), case["q"]
+        assert any(k in case for k in ("form", "status", "no_answer", "says", "never_says", "no_ask")), case["q"]
         form = case.get("form", {})
         assert not form or form["tool"] in tools, case["q"]
         assert form.get("how", "summary") in HOWS, case["q"]
@@ -73,3 +73,14 @@ def test_judge_says_checks_the_final_answer_text():
 def test_judge_never_says_catches_an_unsupported_claim():
     assert ev.judge({"never_says": ["2 people"]}, Turn(answer="Household size isn't in the data.")) is None
     assert "answer says" in ev.judge({"never_says": ["2 people"]}, Turn(answer="It has 2 people."))
+
+
+def test_judge_no_ask_fails_a_turn_that_asks_a_follow_up():
+    asked = ("answer", {"how": "top"}, Result("ask", "Which campaign?"))
+    answered = ("answer", {"how": "top", "campaign": 16, "top_n": 50}, Result("answer", numbers={"x": 1}))
+    assert ev.judge({"no_ask": True}, turn(answered)) is None
+    assert ev.judge({"no_ask": True}, turn()) is None                       # answered from the background
+    assert ev.judge({"no_ask": True}, turn(asked)) == "asked a follow-up question"
+    case = {"form": {"tool": "answer", "how": "top", "campaign": 16}, "no_ask": True}
+    assert ev.judge(case, turn(answered)) is None
+    assert ev.judge(case, turn(asked, answered)) == "asked a follow-up question"
