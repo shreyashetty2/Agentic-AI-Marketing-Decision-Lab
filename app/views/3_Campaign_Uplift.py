@@ -11,14 +11,14 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lib.charts import AXIS, _natural_key, bar, feature_importance_chart, heatmap  # noqa: E402
-from lib.data import (load_campaign_products, load_lab_table, load_predictions, load_product_redemption_summary,  # noqa: E402
-                      load_run_summary, load_sure_things, load_sure_things_households, step)
+from lib.data import (load_campaign_names, load_campaign_products, load_lab_table, load_predictions, load_product_redemption_summary,  # noqa: E402
+                      headline, load_run_summary, load_sure_things, load_sure_things_households, step, verdict)
 from decision.uplift_view import SEGMENTS, accuracy_by_bin, observed_by_group, segment, what_if  # noqa: E402  (lib.data puts src on the path)
 from lib.style import ACCENT, AMBER, BLUE, INK_MUTED, RED, bars, explainer, hero, kpis, note, section, status_badge  # noqa: E402
 
 SEG_COLORS = {"Persuadable": ACCENT, "Sure thing": AMBER, "Sleeping dog": RED, "Low response": "#b7c2bb"}
 SEG_HELP = {
-    "Persuadable": "Mailing is likely to make a difference. Mail these first.",
+    "Persuadable": "Most likely to respond to mailing. Worth testing first.",
     "Sure thing": "Likely to buy without the coupon. Mailing is probably wasted.",
     "Sleeping dog": "Mailing may do harm (the score is below zero). Leave alone.",
     "Low response": "Small effect either way. Mail only if it costs almost nothing.",
@@ -57,8 +57,13 @@ u_default_high = round(float(data["uplift"].quantile(0.75)) * 100, 1)
 
 with st.container(border=True):
     a, b = st.columns([4, 1])
-    a.markdown(f"**In use:** {modeling['current_model']}, trained on {modeling['trained_on']['campaigns']} finished campaigns.")
-    a.caption(f"Score: {facts['current_score']}. Vs. mailing at random: {facts['vs_simple_rule']}.")
+    a.markdown(f"**In use:** a model that compares similar mailed and unmailed households, trained on "
+               f"{modeling['trained_on']['campaigns']} finished campaigns. Checked against what really happened: "
+               f"{headline(facts['current_score'])} extra buyers per 100 mailed compared with mailing at random "
+               f"({verdict(facts['vs_simple_rule'])}).")
+    with a.expander("Under the hood"):
+        st.caption(f"Model in use: {modeling['current_model']}. Score: {facts['current_score']}. "
+                   f"Vs. mailing at random: {facts['vs_simple_rule']}.")
     b.markdown(status_badge(evaluation["verdict"]), unsafe_allow_html=True)
     if evaluation["verdict"] != "approve":
         note("The automatic checks could not settle this one: mailed and unmailed households are not alike enough to "
@@ -76,7 +81,9 @@ def reset_filters() -> None:
 
 with st.container(border=True):
     c1, c2, c3 = st.columns([2, 1, 1.4])
-    campaigns = c1.multiselect("Campaign", sorted(data["campaign"].unique().tolist()), key="u3_campaign", placeholder="All campaigns")
+    names = load_campaign_names()
+    campaigns = c1.multiselect("Campaign", sorted(data["campaign"].unique().tolist()), key="u3_campaign", placeholder="All campaigns",
+                               format_func=lambda c: names.get(c, c))
     types = c2.multiselect("Campaign type", sorted(data["campaign_type"].unique()), key="u3_type", placeholder="All types")
     mailing = c3.radio("Was the household mailed?", ["Everyone", "Mailed", "Not mailed"], horizontal=True, key="u3_mail",
                        help="Uplift is scored for everyone: for unmailed households it is the effect mailing would have had.")
@@ -149,7 +156,7 @@ with tab_who:
     scored_sure = int(d["buy_anyway"].notna().sum())
     kpis([("In view", f"{len(d):,}", "household-campaign rows"),
           ("Average uplift", f"{d['uplift'].mean() * 100:+.1f}", "extra buyers per 100 mailed"),
-          ("Persuadables", f"{counts.get('Persuadable', 0):,}", f"{counts.get('Persuadable', 0) / len(d):.0%} of the view: mail these"),
+          ("Persuadables", f"{counts.get('Persuadable', 0):,}", f"{counts.get('Persuadable', 0) / len(d):.0%} of the view: worth testing first"),
           ("Sure things", f"{counts.get('Sure thing', 0):,}", f"of {scored_sure:,} with a score: likely wasted sends"),
           ("Sleeping dogs", f"{counts.get('Sleeping dog', 0):,}", "mailing may backfire: leave out")])
     left, right = st.columns([1, 1.2])
@@ -174,8 +181,10 @@ with tab_who:
                             "Would buy anyway (%)": (ranked["buy_anyway"] * 100).round(0),
                             "Mailed": np.where(ranked["mailed"], "Yes", "No")}).rename(columns={
         "household_key": "Household", "campaign": "Campaign", "campaign_type": "Type", "segment": "Segment",
-        "homeowner_desc": "Homeowner", "kid_category_desc": "Kids", "classification_1": "Age group"})
-    cols = ["Household", "Campaign", "Type", "Segment", "Uplift (per 100)", "Would buy anyway (%)", "Mailed", "Homeowner", "Kids", "Age group"]
+        "profile": "Who", "homeowner_desc": "Homeowner", "kid_category_desc": "Kids", "classification_1": "Age group"})
+    show["Campaign"] = show["Campaign"].map(lambda c: names.get(c, c))
+    cols = ["Who", "Campaign", "Type", "Segment", "Uplift (per 100)", "Would buy anyway (%)", "Mailed", "Homeowner", "Kids", "Age group",
+            "Household"]
     top_n = st.slider("How many to show", 10, 200, 25, step=5, key="u3_topn")
     st.dataframe(show[cols].head(top_n), hide_index=True, use_container_width=True, column_config={
         "Uplift (per 100)": st.column_config.NumberColumn(format="%.1f"),
@@ -320,10 +329,11 @@ with tab_sure:
         st.markdown("**Households to take off the mailing list** (most likely to buy anyway)")
         drop = both.sort_values("buy_anyway", ascending=False).assign(**{"Would buy anyway (%)": lambda x: (x["buy_anyway"] * 100).round(0),
                                                                         "Uplift (per 100)": lambda x: (x["uplift"] * 100).round(1)})
-        st.dataframe(drop[["household_key", "campaign", "Would buy anyway (%)", "Uplift (per 100)", "segment"]].rename(columns={
-            "household_key": "Household", "campaign": "Campaign", "segment": "Segment"}).head(25), hide_index=True, use_container_width=True,
+        drop = drop.assign(campaign=drop["campaign"].map(lambda c: names.get(c, c)))
+        st.dataframe(drop[["profile", "campaign", "Would buy anyway (%)", "Uplift (per 100)", "segment", "household_key"]].rename(columns={
+            "profile": "Who", "household_key": "Household", "campaign": "Campaign", "segment": "Segment"}).head(25), hide_index=True, use_container_width=True,
             column_config={"Would buy anyway (%)": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.0f%%")})
-        st.download_button(f"Download all {len(drop):,} (CSV)", drop[["household_key", "campaign", "Would buy anyway (%)", "Uplift (per 100)"]].to_csv(index=False),
+        st.download_button(f"Download all {len(drop):,} (CSV)", drop[["household_key", "profile", "campaign", "Would buy anyway (%)", "Uplift (per 100)"]].to_csv(index=False),
                            file_name="sure_things.csv", mime="text/csv")
 
 # ---------------------------------------------------------------- budget
