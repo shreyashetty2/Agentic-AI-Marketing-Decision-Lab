@@ -329,7 +329,7 @@ def cached_background() -> str:
 @st.cache_resource(ttl=600)
 def lab() -> Lab:
     return Lab(T.build(PROCESSED), T.campaign_products(PROCESSED), T.category_redemptions(PROCESSED),
-               T.cautions(PROCESSED), {"buy_anyway": T.sure_things_caution(PROCESSED)})
+               T.cautions(PROCESSED), {"buy_anyway": T.sure_things_caution(PROCESSED)}, T.names(PROCESSED))
 
 
 def background_for(question: str) -> str:
