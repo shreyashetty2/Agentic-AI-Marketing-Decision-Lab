@@ -9,13 +9,14 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lib.charts import AXIS  # noqa: E402
-from lib.data import load_lab_table, load_run_summary, step  # noqa: E402
+from lib.data import load_campaign_names, load_lab_table, load_run_summary, step  # noqa: E402
 from decision.uplift_view import campaign_summary  # noqa: E402  (lib.data puts src on the path)
 from lib.style import ACCENT, AMBER, BLUE, INK_MUTED, bars, hero, kpis, note, section  # noqa: E402
 
 TYPE_COLORS = {"A": BLUE, "B": ACCENT, "C": AMBER}
 METRICS = {
-    "Expected revenue ($)": ("expected_revenue", "${:,.0f}", "Chance of redeeming x forecast spend, added up over the list"),
+    "Expected revenue ($)": ("expected_revenue", "${:,.0f}", "Chance of redeeming x forecast spend, added up over the list. Before mailing costs, and includes people "
+                         "who would have bought anyway"),
     "Expected redemptions": ("expected_redemptions", "{:,.0f}", "Households expected to use the coupon"),
     "Average chance of redeeming": ("avg_redeem_chance", "{:.1%}", "How likely the average household on the list is to redeem"),
     "Expected extra buyers": ("expected_extra_buyers", "{:,.1f}", "Buyers the mailing is estimated to add (uplift); a rough guide"),
@@ -52,7 +53,9 @@ if verdicts.get(2) != "approve" or verdicts.get(3) != "approve":
          "extra-buyer figures as a way to <b>compare</b> campaigns, not as a forecast to budget against.", warn=True)
 
 section(metric_label, blurb)
-chart_df = view.dropna(subset=[col]).assign(Campaign=lambda x: x["campaign"].astype(str), Type=lambda x: "Type " + x["campaign_type"])
+names = load_campaign_names()
+chart_df = view.dropna(subset=[col]).assign(Campaign=lambda x: x["campaign"].astype(str), Type=lambda x: "Type " + x["campaign_type"],
+                                            Name=lambda x: x["campaign"].map(names))
 if chart_df.empty:
     st.info("This measure is not available for the campaigns in view (Spend Forecast skips Type A).")
 else:
@@ -62,7 +65,7 @@ else:
         y=alt.Y(f"{col}:Q", title=None, axis=alt.Axis(domain=False, gridColor="#e1e0d9", labelColor=INK_MUTED, format=".0%" if pct else ",.0f")),
         color=alt.Color("Type:N", scale=alt.Scale(domain=[f"Type {t}" for t in TYPE_COLORS], range=list(TYPE_COLORS.values())),
                         legend=alt.Legend(orient="top", title=None)),
-        tooltip=["Campaign", "Type", alt.Tooltip(f"{col}:Q", title=metric_label, format=".1%" if pct else ",.1f"),
+        tooltip=[alt.Tooltip("Name:N", title="Campaign"), alt.Tooltip(f"{col}:Q", title=metric_label, format=".1%" if pct else ",.1f"),
                  alt.Tooltip("mailed:Q", title="Households mailed")]).properties(height=320)
     st.altair_chart(chart.configure_view(strokeWidth=0), use_container_width=True)
 
@@ -75,16 +78,16 @@ with left:
         full = full[full["campaign_type"].isin(types)] if types else full
         long = pd.concat([full[["campaign", "expected_redemptions"]].rename(columns={"expected_redemptions": "n"}).assign(Kind="Expected"),
                           full[["campaign", "actual_redemptions"]].rename(columns={"actual_redemptions": "n"}).assign(Kind="Actual")])
-        long["Campaign"] = long["campaign"].astype(str)
+        long["Campaign"], long["Name"] = long["campaign"].astype(str), long["campaign"].map(names)
         calib = alt.Chart(long.dropna(subset=["n"])).mark_bar(cornerRadiusTopLeft=3, cornerRadiusTopRight=3).encode(
             x=alt.X("Campaign:N", sort=[str(c) for c in sorted(full["campaign"])], axis=alt.Axis(labelAngle=0, domain=False, labelColor=INK_MUTED), title=None),
             xOffset="Kind:N", y=alt.Y("n:Q", title=None, axis=AXIS),
             color=alt.Color("Kind:N", scale=alt.Scale(range=[ACCENT, "#b7c2bb"]), legend=alt.Legend(orient="bottom", title=None)),
-            tooltip=["Campaign", "Kind", alt.Tooltip("n:Q", format=",.0f")]).properties(height=260)
+            tooltip=[alt.Tooltip("Name:N", title="Campaign"), "Kind", alt.Tooltip("n:Q", format=",.0f")]).properties(height=260)
         st.altair_chart(calib.configure_view(strokeWidth=0), use_container_width=True)
 with right:
     with st.container(border=True):
-        st.markdown("**Where mailing pays most**")
+        st.markdown("**Which campaign type gets redeemed most**")
         st.caption("Average chance of redeeming for the list, by campaign Type.")
         by_type = view.groupby("campaign_type").apply(lambda g: (g["avg_redeem_chance"] * g["mailed"]).sum() / g["mailed"].sum(), include_groups=False)
         bars([(f"Type {t}", v * 100, f"{v:.1%}") for t, v in by_type.items()])
@@ -92,7 +95,7 @@ with right:
                    "which is why their expected redemptions look large.")
 
 section("All the numbers", "One row per campaign. Download it for your own analysis.")
-show = view.rename(columns={
+show = view.assign(campaign=view["campaign"].map(lambda c: names.get(c, c))).rename(columns={
     "campaign": "Campaign", "campaign_type": "Type", "length_days": "Days", "mailed": "Households", "avg_redeem_chance": "Chance of redeeming",
     "expected_redemptions": "Expected redemptions", "actual_redemptions": "Actual redemptions", "avg_spend_if_redeem": "Spend if redeems ($)",
     "expected_revenue": "Expected revenue ($)", "avg_uplift": "Uplift (per 100)", "expected_extra_buyers": "Expected extra buyers",

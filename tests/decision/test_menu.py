@@ -243,3 +243,25 @@ def test_sure_thing_answers_carry_the_classifiers_own_caution_not_uplifts():
     r = lab.answer({"how": "summary", "measure": "buy_anyway", "campaign": 1})
     assert r.status == "answer"
     assert r.warnings == ["CLASSIFIER ROUGH GUIDE"]
+
+
+def test_answers_describe_households_and_name_campaigns_when_the_lab_has_them():
+    from decision.menu import Lab
+    from decision_helpers import toy_products, toy_redemptions, toy_table
+    t = toy_table().assign(profile=lambda x: "household " + x["household_key"].astype(str))
+    lab = Lab(t, toy_products(), toy_redemptions(), campaign_names={1: "Campaign 1 · Type B · 30 days · yogurt"})
+    r = lab.answer({"how": "top", "measure": "redemption_chance", "campaign": 1, "top_n": 2})
+    assert r.numbers["campaign name"] == "Campaign 1 · Type B · 30 days · yogurt"
+    assert [h["profile"] for h in r.numbers["first households in the list"]] == ["household 1", "household 2"]
+    assert r.households.columns.tolist() == ["household_key", "campaign", "profile", "p_redeem"]   # in the download
+    one = lab.answer({"how": "household", "household_key": 3})
+    assert {e["campaign"]: e["campaign name"] for e in one.numbers["by campaign"]} == {
+        1: "Campaign 1 · Type B · 30 days · yogurt", 2: "Campaign 2"}               # no name known: the number
+    assert lab.describe_campaign(1).numbers["campaign name"] == "Campaign 1 · Type B · 30 days · yogurt"
+
+
+def test_answers_still_work_without_profiles_or_names(lab):
+    r = lab.answer({"how": "top", "measure": "redemption_chance", "campaign": 1, "top_n": 2})
+    assert r.numbers["campaign name"] == "Campaign 1"
+    assert all("profile" not in h for h in r.numbers["first households in the list"])
+    assert r.households.columns.tolist() == ["household_key", "campaign", "p_redeem"]

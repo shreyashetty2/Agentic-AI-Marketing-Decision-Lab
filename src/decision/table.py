@@ -17,6 +17,8 @@ from pathlib import Path
 import joblib
 import pandas as pd
 
+from decision.names import campaign_names, household_profiles
+
 ROOT = Path(__file__).resolve().parents[2]
 PROCESSED = ROOT / "data/processed"
 
@@ -89,6 +91,11 @@ def campaign_products(processed: Path) -> pd.DataFrame:
     return out.sort_values(["campaign", "products", "category"], ascending=[True, False, True], ignore_index=True)
 
 
+def names(processed: Path = PROCESSED) -> dict[int, str]:
+    """Every campaign's readable name (decision/names.py), for the pages' pickers and the chat's answers."""
+    return campaign_names(campaigns(processed), campaign_products(processed))
+
+
 def category_redemptions(processed: Path) -> pd.DataFrame:
     """One row per household per product category it ever redeemed a coupon in (any campaign), with how many
     coupon redemptions that was. A redeemed coupon counts toward every category its products fall in."""
@@ -152,6 +159,7 @@ def build(processed: Path = PROCESSED, modeling_dir: Path | None = None) -> pd.D
     demo = pd.read_parquet(processed / "hh_demographic.parquet")
     table = table.merge(demo, on="household_key", how="left", validate="many_to_one")
     table["has_demographics"] = table["homeowner_desc"].notna()
+    table = table.merge(household_profiles(processed), on=KEY, how="left", validate="one_to_one")
     return table.sort_values(KEY, ignore_index=True)
 
 

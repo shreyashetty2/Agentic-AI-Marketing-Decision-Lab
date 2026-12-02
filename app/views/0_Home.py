@@ -8,20 +8,25 @@ from pathlib import Path
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from lib.data import MODEL_BLURBS, MODEL_NAMES, load_dataset_facts, load_run_summary, step  # noqa: E402
+from lib.data import MODEL_BLURBS, MODEL_NAMES, load_dataset_facts, load_run_summary, step, verdict  # noqa: E402
 from lib.nav import PAGES  # noqa: E402
 from lib.style import bars, explainer, flow, hero, kpis, note, section, status_badge  # noqa: E402
 
-QUESTIONS = {1: "Who will use the coupon?", 2: "What is a mailed household worth?", 3: "Does mailing change anything?"}
+QUESTIONS = {1: "Who will use the coupon?", 2: "What will a household spend if it uses the coupon?", 3: "Does mailing change anything?"}
 PLAIN = {
     1: "Ranks households by their chance of redeeming, so you can mail the likeliest first.",
-    2: "Forecasts the dollars a household spends on the campaign's products if it is mailed.",
-    3: "Finds who the mailer actually persuades, and who would have bought anyway.",
+    2: "Forecasts the dollars a household spends on the campaign's products if it uses the coupon.",
+    3: "Estimates who the mailer persuades, and who would have bought anyway.",
 }
 # Each model's score line, as the Evaluation Agent words it, and what better means.
 SCORE_UNITS = {1: ("% of redeemers caught", "higher is better", "{:.1f}%"),
                2: ("$ average error per household", "lower is better", "${:.2f}"),
                3: ("extra buyers per 100 mailed", "higher is better", "{:+.1f}")}
+# What each card's bars compare. Uplift is already measured against mailing at random, so its "simple rule" and
+# "guessing" rows are both that same zero; one row says it once.
+BASELINES = {1: [("This tool", "current_score"), ("Simple rule", "simple_rule_score"), ("Guessing", "no_model_score")],
+             2: [("This tool", "current_score"), ("Simple rule", "simple_rule_score"), ("Guessing", "no_model_score")],
+             3: [("This tool", "current_score"), ("Mailing at random", "no_model_score")]}
 
 
 def number(text: str) -> float:
@@ -73,9 +78,7 @@ for i, model in enumerate((1, 2, 3)):
             continue
         f = evaluation["facts"]
         unit, better, fmt = SCORE_UNITS[model]
-        vals = [("This tool", number(f["current_score"]), fmt.format(number(f["current_score"]))),
-                ("Simple rule", number(f["simple_rule_score"]), fmt.format(number(f["simple_rule_score"]))),
-                ("Guessing", number(f["no_model_score"]), fmt.format(number(f["no_model_score"])))]
+        vals = [(label, number(f[key]), fmt.format(number(f[key]))) for label, key in BASELINES[model]]
         top = max(abs(v) for _, v, _ in vals) or 1
         bar_html = "".join(
             f'<div class="dl-bar" style="--i:{j}"><span>{lab}</span><div class="track"><i style="width:{max(2, 100 * abs(v) / top):.0f}%"></i></div>'
@@ -83,7 +86,8 @@ for i, model in enumerate((1, 2, 3)):
         st.markdown(
             f'<div class="dl-model" style="--i:{i}"><div class="step">{model}</div><h3>{MODEL_NAMES[model]}</h3>'
             f'<div class="q">{QUESTIONS[model]}</div><div class="txt" style="margin-bottom:.8rem">{PLAIN[model]}</div>'
-            f'<div class="dl-bars">{bar_html}</div><div class="txt" style="margin:.5rem 0 .8rem">{unit} ({better})</div>'
+            f'<div class="dl-bars">{bar_html}</div><div class="txt" style="margin:.5rem 0 .8rem">{unit} ({better})'
+            f'{". " + verdict(f["vs_simple_rule"]).capitalize() + "." if verdict(f["vs_simple_rule"]) else ""}</div>'
             f'{status_badge(evaluation["verdict"])}</div>', unsafe_allow_html=True)
         st.page_link(PAGES[model]["path"], label=f"Open {MODEL_NAMES[model]}", icon=PAGES[model]["icon"])
 

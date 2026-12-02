@@ -6,7 +6,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lib.chat import credentials_ok  # noqa: E402
-from lib.chat_ui import _state, clear, deep_dive_links, submit  # noqa: E402
+from lib.chat_ui import ASK_EXAMPLES, _state, clear, deep_dive_links, submit  # noqa: E402
 from lib.style import hero  # noqa: E402
 
 hero("Ask the Decision Lab", "Ask in plain English. Gemini reads the question; the Lab's own tested calculations "
@@ -49,14 +49,7 @@ for i, turn in enumerate(st.session_state.chat_history):
                 with st.expander("How this was worked out"):
                     st.text(how)
 
-examples = [
-    "Which 50 households are most likely to use the coupon in campaign 16?",
-    "What percent of coupons actually get redeemed?",
-    "Which products do people buy without using the coupon?",
-    "What does campaign Type A mean?",
-    "Which households would buy anyway in campaign 17?",
-    "We are planning a new Type B campaign, who should we target and who should we avoid?",
-]
+examples = ASK_EXAMPLES
 if not st.session_state.chat_history:
     st.caption("Try asking:")
     for row in (examples[:3], examples[3:]):

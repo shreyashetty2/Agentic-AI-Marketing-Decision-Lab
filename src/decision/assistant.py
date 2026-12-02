@@ -50,6 +50,9 @@ happened" is the real campaign. Never compare one with the other.
 - Don't overstate a gap. If two groups are within a couple of points of each other, say they're about the same; \
 call something higher only when the numbers clearly show it.
 - Never say "Model 1", "Model 2" or "Model 3"; use the tools' names.
+- Describe households by the profile a function returns ("3 coupon buys in 6 months, redeemed 1 of 4 past \
+mailers, homeowner"), with the household number after it in brackets: marketers know households by what they \
+do, not by number.
 - Short: a few sentences, or a short list when the question asks for several things."""
 
 _FILTER = {"type": "object", "properties": {

@@ -11,7 +11,8 @@ import streamlit as st
 ROOT = Path(__file__).resolve().parents[2]
 PROCESSED = ROOT / "data/processed"
 sys.path.insert(0, str(ROOT / "src"))   # the Lab's engine (src/decision) and the models it loads (src/modeling)
-from decision.table import build as build_lab_table, in_use_rows  # noqa: E402
+from decision.names import household_profiles  # noqa: E402
+from decision.table import build as build_lab_table, in_use_rows, names as campaign_names  # noqa: E402
 
 MODEL_NAMES = {
     1: "Redemption Likelihood",
@@ -22,7 +23,7 @@ MODEL_NAMES = {
 MODEL_BLURBS = {
     1: "Ranks mailed households by how likely they are to redeem a coupon, so a marketer can mail the "
        "most likely first and forecast redemptions.",
-    2: "Forecasts the dollars a mailed household will spend on the campaign's products, so the Decision "
+    2: "Forecasts the dollars a household that uses the coupon will spend on the campaign's products, so the Decision "
        "Lab can weigh sales against the cost of the discounts.",
     3: "Estimates how much mailing changes a household's buying, so a marketer can mail the households "
        "the mailer persuades, not the ones who would have bought anyway.",
@@ -36,6 +37,17 @@ def load_run_summary() -> dict:
 
 def step(summary: dict, name: str, model: int) -> dict | None:
     return next((s for s in summary["steps"] if s["step"] == f"{name}:model{model}"), None)
+
+
+def headline(fact: str) -> str:
+    """The figure at the front of an Evaluation Agent fact: '$8.71 (average dollar error ...)' -> '$8.71'."""
+    return fact.split(" (")[0]
+
+
+def verdict(comparison: str) -> str:
+    """The plain verdict at the end of a comparison: '+$0.50 (likely range ...: could be luck)' -> 'could be luck'.
+    Empty when the comparison carries none."""
+    return comparison.rsplit(": ", 1)[1].rstrip(")") if ": " in comparison else ""
 
 
 @st.cache_data(ttl=60)
@@ -59,6 +71,22 @@ def load_demographics() -> pd.DataFrame:
 
 def with_demographics(predictions: pd.DataFrame) -> pd.DataFrame:
     return predictions.merge(load_demographics(), on="household_key", how="left")
+
+
+@st.cache_data(ttl=300)
+def load_campaign_names() -> dict[int, str]:
+    """Campaign number -> readable name (src/decision/names.py), the same names the chat uses."""
+    return campaign_names(PROCESSED)
+
+
+@st.cache_data(ttl=300)
+def load_household_profiles() -> pd.DataFrame:
+    """household_key, campaign, profile: each household as a marketer would describe it (src/decision/names.py)."""
+    return household_profiles(PROCESSED)
+
+
+def with_profiles(rows: pd.DataFrame) -> pd.DataFrame:
+    return rows.merge(load_household_profiles(), on=["household_key", "campaign"], how="left", validate="many_to_one")
 
 
 @st.cache_data(ttl=300)

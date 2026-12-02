@@ -255,7 +255,7 @@ _EXPLAINERS = {
         "data, so we cannot say which end is older.\n\n"
         "**What drives it:** past coupon use and shopping habits, not demographics."),
     2: (
-        "**What this answers:** if a household is mailed, about how many dollars will it spend on the "
+        "**What this answers:** if a household uses the coupon, about how many dollars will it spend on the "
         "campaign's products?\n\n"
         "**How to read it:** each household gets a dollar forecast. These are averages, not guarantees. "
         "The simple rule to beat is a household's usual spend on those products.\n\n"

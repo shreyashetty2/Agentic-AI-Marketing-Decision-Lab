@@ -90,17 +90,23 @@ class Lab:
     """The menu over one clean table. `campaign_products` / `category_redemptions`: decision/table.py's."""
 
     def __init__(self, table: pd.DataFrame, campaign_products: pd.DataFrame, category_redemptions: pd.DataFrame,
-                 cautions: dict[int, str] | None = None, measure_cautions: dict[str, str] | None = None):
+                 cautions: dict[int, str] | None = None, measure_cautions: dict[str, str] | None = None,
+                 campaign_names: dict[int, str] | None = None):
         """cautions: model number -> why the team's Evaluation Agent hasn't signed that model off
         (decision/table.py's `cautions`). Every answer built on that model carries it as a warning.
         measure_cautions: the same for a measure that has no model of its own to sign off (buy_anyway comes from the
-        sure-things classifier), keyed by measure name."""
+        sure-things classifier), keyed by measure name.
+        campaign_names: campaign number -> readable name (decision/names.py), so answers name what a campaign was for."""
         self.table, self.products, self.redemptions = table, campaign_products, category_redemptions
         self.cautions = cautions or {}
         self.measure_cautions = measure_cautions or {}
+        self.campaign_names = campaign_names or {}
         self.all_campaigns = sorted(set(campaign_products["campaign"]) | set(table["campaign"]))
         self.redemptions = category_redemptions[~category_redemptions["category"].str.strip().isin(NOT_CATEGORIES)]
         self.categories = sorted(self.redemptions["category"].unique())
+
+    def name(self, campaign) -> str:
+        return self.campaign_names.get(int(campaign), f"Campaign {campaign}")
 
     # ---- checks -------------------------------------------------------------------------------------------
     def covered(self, measure: str) -> list[int]:
@@ -246,9 +252,10 @@ class Lab:
                 f"mailing {n} at random would have reached about {total * n / n_all:.1f}")
         if measure == "uplift":
             steps.append("Included households that weren't mailed, since the question is who to mail.")
-        list_cols = ["household_key", "campaign", m["column"]]
+        numbers["campaign name"] = self.name(campaign)
+        list_cols = [c for c in ("household_key", "campaign", "profile", m["column"]) if c in top]
         numbers["first households in the list"] = [
-            {"household": int(r.household_key), m["plain"]: _fmt(getattr(r, m["column"]), m["unit"])}
+            {"household": int(r.household_key), **_profile(r), m["plain"]: _fmt(getattr(r, m["column"]), m["unit"])}
             for r in top.head(SHOW_HOUSEHOLDS).itertuples()]
         return Result("answer", numbers=numbers, steps=steps, assumptions=assumptions,
                       warnings=self._too_small(n_all), households=top[list_cols].reset_index(drop=True))
@@ -298,7 +305,8 @@ class Lab:
             return cannot(f"No model scores household {key} in any campaign it covers.")
         per = []
         for r in rows.itertuples():
-            entry = {"campaign": int(r.campaign), "mailed": bool(r.mailed)}
+            entry = {"campaign": int(r.campaign), "campaign name": self.name(r.campaign), **_profile(r),
+                     "mailed": bool(r.mailed)}
             for name, m in MEASURES.items():
                 v = getattr(r, m["column"])
                 if pd.notna(v):
@@ -372,7 +380,7 @@ class Lab:
         c = self.table[self.table["campaign"] == campaign]
         info = self.products[self.products["campaign"] == campaign]
         rows = c.drop_duplicates("campaign")
-        numbers = {"campaign": campaign,
+        numbers = {"campaign": campaign, "campaign name": self.name(campaign),
                    "categories it promoted, most products first": info.head(8)["category"].tolist(),
                    "number of categories": int(len(info)),
                    "covered by": list(dict.fromkeys(m["tool"] for k, m in MEASURES.items() if campaign in self.covered(k)))
@@ -402,6 +410,12 @@ class Lab:
         if not hits:
             return cannot(f"No product category matches '{word}'.")
         return Result("answer", numbers={"matching categories": hits[:15]})
+
+
+def _profile(row) -> dict:
+    """A household's readable profile for an answer, when the table carries one (decision/names.py)."""
+    p = getattr(row, "profile", None)
+    return {"profile": p} if isinstance(p, str) else {}
 
 
 def _trait_of_value(text) -> str | None:

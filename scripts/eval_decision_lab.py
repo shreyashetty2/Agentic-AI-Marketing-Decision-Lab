@@ -33,7 +33,9 @@ def judge(case: dict, turn) -> str | None:
     claimed = [w for w in case.get("never_says", []) if w.lower() in said]
     if claimed:
         return f"answer says {claimed}"
-    if ({"says", "never_says"} & set(case)) and not ({"form", "status", "no_answer"} & set(case)):
+    if case.get("no_ask") and any(r.status == "ask" for _, _, r in turn.calls):
+        return "asked a follow-up question"
+    if ({"says", "never_says", "no_ask"} & set(case)) and not ({"form", "status", "no_answer"} & set(case)):
         return None
     if case.get("no_answer"):
         computed = [r for _, r in answers if r.status == "answer" and r.numbers]
@@ -56,7 +58,7 @@ def judge(case: dict, turn) -> str | None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--set", choices=["design", "held_back", "team", "all"], default="all")
+    ap.add_argument("--set", choices=["design", "held_back", "team", "starters", "all"], default="all")
     args = ap.parse_args()
     from google import genai
 
@@ -65,7 +67,7 @@ def main() -> None:
     from lib.chat import background_for, lab   # the app's own Lab and background, so this tests what it runs
     lab = lab()
     sets = yaml.safe_load(QUESTIONS.read_text())
-    for name in (["design", "held_back", "team"] if args.set == "all" else [args.set]):
+    for name in (["design", "held_back", "team", "starters"] if args.set == "all" else [args.set]):
         passed, tokens = 0, {"input": 0, "output": 0}
         print(f"\n== {name}")
         for case in sets[name]:
