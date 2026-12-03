@@ -63,11 +63,25 @@ def score_histogram(df: pd.DataFrame, score_col: str, bins: int = 10) -> None:
     st.altair_chart(_finalize(chart), use_container_width=True)
 
 
+# What the sure-things classifier's columns mean, in a marketer's words.
+PLAIN_FEATURES = {
+    "campaign_product_spend_per_week_26w": "Weekly spend on this campaign's products",
+    "campaign_product_share_26w": "Share of spend on this campaign's products",
+    "duration_days": "How long the campaign runs",
+    "spend_per_week_8w": "Weekly spend, last 8 weeks",
+    "history_weeks_before_cutoff": "How long they have been a customer",
+    "coupon_lines_per_week_26w": "Coupon buys per week",
+    "past_redemption_rate": "Share of past mailers redeemed",
+    "trips_per_week_26w": "Store trips per week",
+}
+
+
 def feature_importance_chart(importances: dict) -> None:
     """A horizontal bar chart, most important feature on top -- used for the sure-things classifier's
     importances, but generic over any {feature: importance} mapping."""
     s = pd.Series(importances, name="importance").sort_values(ascending=False)
     df = s.rename_axis("feature").reset_index()
+    df["feature"] = [PLAIN_FEATURES.get(f, f.replace("_", " ").capitalize()) for f in df["feature"]]
     chart = alt.Chart(df).mark_bar(**BAR).encode(
         x=alt.X("importance", title=None, axis=AXIS),
         y=alt.Y("feature", sort=df["feature"].tolist(), title=None, axis=AXIS))
