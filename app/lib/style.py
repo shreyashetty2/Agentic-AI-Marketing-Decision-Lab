@@ -85,6 +85,9 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover { box-shadow: 0 2px 4px rg
 
 /* controls */
 .stButton button, .stDownloadButton button { border-radius: 999px; border: 1px solid rgba(17,138,67,.45); background: #fff; color: #0b4a29; font-weight: 600; transition: all .2s ease; }
+/* long button text wraps instead of being cut off with "..." */
+.stButton button { height: auto; min-height: 2.5rem; padding-top: .4rem; padding-bottom: .4rem; }
+.stButton button p { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
 .stButton button:hover, .stDownloadButton button:hover { background: #118a43; color: #fff; border-color: #118a43; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(17,138,67,.25); }
 .stButton button[kind="primary"] { background: linear-gradient(90deg,#0f6b36,#118a43); color: #fff; border: none; }
 [data-testid="stTabs"] [role="tablist"] { gap: .35rem; border-bottom: 2px solid rgba(11,74,41,.12); }
