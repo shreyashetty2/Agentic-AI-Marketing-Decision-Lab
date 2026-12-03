@@ -70,6 +70,11 @@ with st.container(border=True):
              "be sure the scores reflect cause and effect. Use them to <b>rank and explore</b>, and let a person "
              "decide before spending money on them.", warn=True)
 
+def _share(n: int, total: int) -> str:
+    """A share as a percent, but "<1%" rather than "0%" when some are there."""
+    return "<1%" if 0 < n / total < 0.005 else f"{n / total:.0%}"
+
+
 # ---------------------------------------------------------------- filters
 section("Filter the households", "Everything below updates with these. Leave a box empty to include everyone.")
 
@@ -155,7 +160,7 @@ with tab_who:
     counts = d["segment"].value_counts()
     scored_sure = int(d["buy_anyway"].notna().sum())
     kpis([("In view", f"{len(d):,}", "household-campaign rows"),
-          ("Average uplift", f"{d['uplift'].mean() * 100:+.1f}", "extra buyers per 100 mailed"),
+          ("Average uplift", f"{d['uplift'].mean() * 100:+.1f}", "extra buyers per 100: the model's own estimate, not the checked score above"),
           ("Persuadables", f"{counts.get('Persuadable', 0):,}", f"{counts.get('Persuadable', 0) / len(d):.0%} of the view: worth testing first"),
           ("Sure things", f"{counts.get('Sure thing', 0):,}", f"of {scored_sure:,} with a score: likely wasted sends"),
           ("Sleeping dogs", f"{counts.get('Sleeping dog', 0):,}", "mailing may backfire: leave out")])
@@ -163,7 +168,7 @@ with tab_who:
     with left:
         with st.container(border=True):
             st.markdown("**Who is in the view**")
-            bars([(s, 100 * counts.get(s, 0) / len(d), f"{counts.get(s, 0) / len(d):.0%}") for s in SEGMENTS])
+            bars([(s, 100 * counts.get(s, 0) / len(d), _share(counts.get(s, 0), len(d))) for s in SEGMENTS])
             for s in SEGMENTS:
                 st.caption(f"**{s}:** {SEG_HELP[s]}")
     with right:
