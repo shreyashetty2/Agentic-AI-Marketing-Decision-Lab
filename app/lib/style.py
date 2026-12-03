@@ -63,6 +63,8 @@ h3 { font-weight: 700; }
 
 /* chat sidebar */
 [data-testid="stSidebar"] { background: linear-gradient(180deg, #05301a 0%, #0b4a29 100%); min-width: 22rem; max-width: 30rem; border-right: 3px solid #b6e35a; }
+/* when the chat is closed, give its space back to the page (no empty strip) */
+.stApp:has([data-testid="stExpandSidebarButton"]) [data-testid="stSidebar"] { min-width: 0 !important; max-width: 0 !important; width: 0 !important; border-right: 0 !important; overflow: hidden !important; }
 [data-testid="stSidebar"] * { color: #e9f7ee; }
 [data-testid="stSidebar"] [data-testid="stChatMessage"] { background: rgba(255,255,255,.08); border-radius: 14px; padding: .55rem .7rem; }
 [data-testid="stSidebar"] [data-testid="stChatInput"] { background: #ffffff; border-radius: 12px; }
@@ -83,6 +85,9 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover { box-shadow: 0 2px 4px rg
 
 /* controls */
 .stButton button, .stDownloadButton button { border-radius: 999px; border: 1px solid rgba(17,138,67,.45); background: #fff; color: #0b4a29; font-weight: 600; transition: all .2s ease; }
+/* long button text wraps instead of being cut off with "..." */
+.stButton button { height: auto; min-height: 2.5rem; padding-top: .4rem; padding-bottom: .4rem; }
+.stButton button p { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
 .stButton button:hover, .stDownloadButton button:hover { background: #118a43; color: #fff; border-color: #118a43; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(17,138,67,.25); }
 .stButton button[kind="primary"] { background: linear-gradient(90deg,#0f6b36,#118a43); color: #fff; border: none; }
 [data-testid="stTabs"] [role="tablist"] { gap: .35rem; border-bottom: 2px solid rgba(11,74,41,.12); }
@@ -140,7 +145,7 @@ a { color: #0f6b36; }
 .dl-model .txt b { color: #0b1f14; }
 
 /* bars */
-.dl-bars { display: grid; gap: .55rem; }
+.dl-bars { display: grid; gap: .55rem; margin-bottom: .9rem; }
 .dl-bar { display: grid; grid-template-columns: 7.5rem 1fr 3.6rem; align-items: center; gap: .6rem; font-size: .88rem; }
 .dl-bar .track { height: 14px; background: #e4efe8; border-radius: 999px; overflow: hidden; }
 .dl-bar .track i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #118a43, #b6e35a); animation: grow 1.3s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 120ms + 200ms); }
