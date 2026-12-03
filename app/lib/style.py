@@ -208,6 +208,11 @@ def bars(rows: list) -> None:
     st.markdown(f'<div class="dl-bars">{html}</div>', unsafe_allow_html=True)
 
 
+def without_code(text: str) -> str:
+    """Drop a leading internal reason code such as "EVA-02: " before showing a sentence to a reader."""
+    return re.sub(r"^[A-Z]{2,4}-\d+:\s*", "", text or "")
+
+
 def section(title: str, sub: str = "") -> None:
     st.markdown(f'<div class="dl-section"><div class="bar"></div><div><h2>{title}</h2>'
                 + (f"<p>{sub}</p>" if sub else "") + "</div></div>", unsafe_allow_html=True)

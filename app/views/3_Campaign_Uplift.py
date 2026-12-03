@@ -14,7 +14,7 @@ from lib.charts import AXIS, _natural_key, bar, feature_importance_chart, heatma
 from lib.data import (load_campaign_names, load_campaign_products, load_lab_table, load_predictions, load_product_redemption_summary,  # noqa: E402
                       headline, load_run_summary, load_sure_things, load_sure_things_households, step, verdict)
 from decision.uplift_view import SEGMENTS, accuracy_by_bin, observed_by_group, segment, what_if  # noqa: E402  (lib.data puts src on the path)
-from lib.style import ACCENT, AMBER, BLUE, INK_MUTED, RED, bars, explainer, hero, kpis, note, section, status_badge  # noqa: E402
+from lib.style import ACCENT, AMBER, BLUE, INK_MUTED, RED, bars, explainer, hero, kpis, note, section, status_badge, without_code  # noqa: E402
 
 SEG_COLORS = {"Persuadable": ACCENT, "Sure thing": AMBER, "Sleeping dog": RED, "Low response": "#b7c2bb"}
 SEG_HELP = {
@@ -69,6 +69,11 @@ with st.container(border=True):
         note("The automatic checks could not settle this one: mailed and unmailed households are not alike enough to "
              "be sure the scores reflect cause and effect. Use them to <b>rank and explore</b>, and let a person "
              "decide before spending money on them.", warn=True)
+
+def _money(x: float) -> str:
+    """Dollars with the minus sign first: -$782, not $-782."""
+    return f"-${abs(x):,.0f}" if round(x) < 0 else f"${x:,.0f}"
+
 
 def _share(n: int, total: int) -> str:
     """A share as a percent, but "<1%" rather than "0%" when some are there."""
@@ -238,7 +243,7 @@ with tab_works:
                 hide_index=True, use_container_width=True)
     st.markdown("**The team's official check** (all campaigns, not just this view)")
     st.markdown(f"Score: {facts['current_score']}  \nVs. mailing at random: {facts['vs_simple_rule']}")
-    st.caption(evaluation.get("handled") or "")
+    st.caption(without_code(evaluation.get("handled")))
 
 # ---------------------------------------------------------------- segments
 with tab_seg:
@@ -354,7 +359,7 @@ with tab_budget:
     kpis([("Households to mail", f"{r['mailed']:,}", f"top {share:.0%} of the view" + (", sure things left out" if skip else "")),
           ("Extra buyers expected", f"{r['extra_buyers']:.0f}", f"vs {r['random_extra_buyers']:.0f} mailing the same number at random"),
           ("Mailing cost", f"${r['cost']:,.0f}", f"${cost:.2f} each"),
-          ("Net result", f"${r['net']:,.0f}", f"vs ${r['random_net']:,.0f} at random")])
+          ("Net result", _money(r["net"]), f"vs {_money(r['random_net'])} at random")])
     grid = pd.DataFrame([{"Share mailed (%)": s * 100, **what_if(d, s, cost, profit, skip, s_high / 100)} for s in np.arange(0.05, 1.0001, 0.05)])
     line = alt.Chart(grid).mark_line(color=ACCENT, strokeWidth=3, point=alt.OverlayMarkDef(color=ACCENT)).encode(
         x=alt.X("Share mailed (%):Q", axis=AXIS), y=alt.Y("net:Q", title="Net result ($)", axis=AXIS),
@@ -378,7 +383,7 @@ with tab_prod:
                 st.caption("No product list for these campaigns.")
             else:
                 top = cp.groupby("commodity").size().rename("products").reset_index().nlargest(12, "products")
-                bar(top, "commodity", "products", horizontal=True, height=330, tooltip=["commodity", "products"])
+                bar(top, "commodity", "products", horizontal=True, height=330, tooltip=["commodity", "products"], y_format=",d")
     with p2:
         with st.container(border=True):
             st.markdown("**Products bought without the coupon**")
