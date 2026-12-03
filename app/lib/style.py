@@ -142,7 +142,7 @@ a { color: #0f6b36; }
 .dl-model .txt b { color: #0b1f14; }
 
 /* bars */
-.dl-bars { display: grid; gap: .55rem; }
+.dl-bars { display: grid; gap: .55rem; margin-bottom: .9rem; }
 .dl-bar { display: grid; grid-template-columns: 7.5rem 1fr 3.6rem; align-items: center; gap: .6rem; font-size: .88rem; }
 .dl-bar .track { height: 14px; background: #e4efe8; border-radius: 999px; overflow: hidden; }
 .dl-bar .track i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #118a43, #b6e35a); animation: grow 1.3s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 120ms + 200ms); }
