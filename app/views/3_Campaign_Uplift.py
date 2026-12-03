@@ -70,6 +70,11 @@ with st.container(border=True):
              "be sure the scores reflect cause and effect. Use them to <b>rank and explore</b>, and let a person "
              "decide before spending money on them.", warn=True)
 
+def _money(x: float) -> str:
+    """Dollars with the minus sign first: -$782, not $-782."""
+    return f"-${abs(x):,.0f}" if round(x) < 0 else f"${x:,.0f}"
+
+
 def _share(n: int, total: int) -> str:
     """A share as a percent, but "<1%" rather than "0%" when some are there."""
     return "<1%" if 0 < n / total < 0.005 else f"{n / total:.0%}"
@@ -354,7 +359,7 @@ with tab_budget:
     kpis([("Households to mail", f"{r['mailed']:,}", f"top {share:.0%} of the view" + (", sure things left out" if skip else "")),
           ("Extra buyers expected", f"{r['extra_buyers']:.0f}", f"vs {r['random_extra_buyers']:.0f} mailing the same number at random"),
           ("Mailing cost", f"${r['cost']:,.0f}", f"${cost:.2f} each"),
-          ("Net result", f"${r['net']:,.0f}", f"vs ${r['random_net']:,.0f} at random")])
+          ("Net result", _money(r["net"]), f"vs {_money(r['random_net'])} at random")])
     grid = pd.DataFrame([{"Share mailed (%)": s * 100, **what_if(d, s, cost, profit, skip, s_high / 100)} for s in np.arange(0.05, 1.0001, 0.05)])
     line = alt.Chart(grid).mark_line(color=ACCENT, strokeWidth=3, point=alt.OverlayMarkDef(color=ACCENT)).encode(
         x=alt.X("Share mailed (%):Q", axis=AXIS), y=alt.Y("net:Q", title="Net result ($)", axis=AXIS),
@@ -378,7 +383,7 @@ with tab_prod:
                 st.caption("No product list for these campaigns.")
             else:
                 top = cp.groupby("commodity").size().rename("products").reset_index().nlargest(12, "products")
-                bar(top, "commodity", "products", horizontal=True, height=330, tooltip=["commodity", "products"])
+                bar(top, "commodity", "products", horizontal=True, height=330, tooltip=["commodity", "products"], y_format=",d")
     with p2:
         with st.container(border=True):
             st.markdown("**Products bought without the coupon**")
