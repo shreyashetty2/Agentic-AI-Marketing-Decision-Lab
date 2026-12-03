@@ -14,7 +14,7 @@ from lib.charts import AXIS, _natural_key, bar, feature_importance_chart, heatma
 from lib.data import (load_campaign_names, load_campaign_products, load_lab_table, load_predictions, load_product_redemption_summary,  # noqa: E402
                       headline, load_run_summary, load_sure_things, load_sure_things_households, step, verdict)
 from decision.uplift_view import SEGMENTS, accuracy_by_bin, observed_by_group, segment, what_if  # noqa: E402  (lib.data puts src on the path)
-from lib.style import ACCENT, AMBER, BLUE, INK_MUTED, RED, bars, explainer, hero, kpis, note, section, status_badge  # noqa: E402
+from lib.style import ACCENT, AMBER, BLUE, INK_MUTED, RED, bars, explainer, hero, kpis, note, section, status_badge, without_code  # noqa: E402
 
 SEG_COLORS = {"Persuadable": ACCENT, "Sure thing": AMBER, "Sleeping dog": RED, "Low response": "#b7c2bb"}
 SEG_HELP = {
@@ -238,7 +238,7 @@ with tab_works:
                 hide_index=True, use_container_width=True)
     st.markdown("**The team's official check** (all campaigns, not just this view)")
     st.markdown(f"Score: {facts['current_score']}  \nVs. mailing at random: {facts['vs_simple_rule']}")
-    st.caption(evaluation.get("handled") or "")
+    st.caption(without_code(evaluation.get("handled")))
 
 # ---------------------------------------------------------------- segments
 with tab_seg:
