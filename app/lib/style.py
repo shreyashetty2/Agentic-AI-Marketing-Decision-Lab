@@ -63,6 +63,8 @@ h3 { font-weight: 700; }
 
 /* chat sidebar */
 [data-testid="stSidebar"] { background: linear-gradient(180deg, #05301a 0%, #0b4a29 100%); min-width: 22rem; max-width: 30rem; border-right: 3px solid #b6e35a; }
+/* when the chat is closed, give its space back to the page (no empty strip) */
+.stApp:has([data-testid="stExpandSidebarButton"]) [data-testid="stSidebar"] { min-width: 0 !important; max-width: 0 !important; width: 0 !important; border-right: 0 !important; overflow: hidden !important; }
 [data-testid="stSidebar"] * { color: #e9f7ee; }
 [data-testid="stSidebar"] [data-testid="stChatMessage"] { background: rgba(255,255,255,.08); border-radius: 14px; padding: .55rem .7rem; }
 [data-testid="stSidebar"] [data-testid="stChatInput"] { background: #ffffff; border-radius: 12px; }
