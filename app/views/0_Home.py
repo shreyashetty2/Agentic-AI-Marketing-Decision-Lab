@@ -10,7 +10,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lib.data import MODEL_BLURBS, MODEL_NAMES, load_dataset_facts, load_run_summary, step, verdict  # noqa: E402
 from lib.nav import PAGES  # noqa: E402
-from lib.style import bars, explainer, flow, hero, kpis, note, section, status_badge  # noqa: E402
+from lib.style import bars, explainer, flow, hero, kpis, note, section, status_badge, without_code  # noqa: E402
 
 QUESTIONS = {1: "Who will use the coupon?", 2: "What will a household spend if it uses the coupon?", 3: "Does mailing change anything?"}
 PLAIN = {
@@ -116,7 +116,7 @@ with st.expander("Under the hood: what each tool is and how it was checked"):
         st.caption(f"Score: {evaluation['facts']['current_score']}. Vs. the simple rule: {evaluation['facts']['vs_simple_rule']}.")
         st.caption(evaluation["facts"]["forecast_check"].split(". An unmeasured")[0])
         if evaluation.get("handled"):
-            st.caption(evaluation["handled"])
+            st.caption(without_code(evaluation["handled"]))
         st.divider()
 
 st.caption(f"Scores come from the Lead Agent's run on {run_at:%d %b %Y}" + (f" ({age} days ago)" if age > 0 else "")
