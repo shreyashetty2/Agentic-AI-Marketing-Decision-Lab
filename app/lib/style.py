@@ -61,6 +61,20 @@ h2 { font-weight: 750; margin-top: 1.4rem; }
 h3 { font-weight: 700; }
 [data-testid="stCaptionContainer"] { color: #4a5a50; }
 
+/* the guide that fills the sidebar on the chat page */
+.dl-side-title { display: flex; align-items: center; gap: .6rem; margin: .2rem 0 .8rem; }
+.dl-side-title span { font-size: 1.6rem; display: inline-block; animation: floaty 4s ease-in-out infinite; }
+.dl-side-title b { display: block; font-size: 1.15rem; font-weight: 800; }
+.dl-side-title small { display: block; font-size: .8rem; opacity: .8; }
+.dl-ticker { position: relative; height: 8.2rem; margin-bottom: 1rem; }
+.dl-ticker > div { position: absolute; inset: 0; background: rgba(255,255,255,.09); border: 1px solid rgba(182,227,90,.45); border-radius: 16px; padding: .8rem .95rem; font-size: .92rem; line-height: 1.4; opacity: 0; animation: tick calc(var(--n) * 5s) ease-in-out infinite; animation-delay: calc(var(--i) * 5s); }
+.dl-ticker small { display: block; color: #b6e35a; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; font-size: .68rem; margin-bottom: .3rem; }
+@keyframes tick { 0% { opacity: 0; transform: translateY(12px); } 3%, 18% { opacity: 1; transform: none; } 21%, 100% { opacity: 0; transform: translateY(-8px); } }
+.dl-side-h { font-weight: 800; font-size: .85rem; margin: 1.1rem 0 .5rem; color: #b6e35a; }
+.dl-side-steps { display: grid; gap: .55rem; position: relative; }
+.dl-side-steps .s { display: flex; align-items: center; gap: .7rem; font-size: .88rem; animation: fadeUp .6s ease both; animation-delay: calc(var(--i) * 150ms); }
+.dl-side-steps .s span { flex: 0 0 1.7rem; height: 1.7rem; border-radius: 50%; background: #b6e35a; color: #05301a; font-weight: 800; display: grid; place-items: center; animation: pulse 2.4s infinite; animation-delay: calc(var(--i) * 800ms); }
+@media (prefers-reduced-motion: reduce) { .dl-ticker { height: auto; } .dl-ticker > div { position: static; opacity: 1 !important; margin-bottom: .5rem; } }
 /* chat sidebar */
 [data-testid="stSidebar"] { background: linear-gradient(180deg, #05301a 0%, #0b4a29 100%); min-width: 22rem; max-width: 30rem; border-right: 3px solid #b6e35a; }
 /* when the chat is closed, give its space back to the page (no empty strip) */
