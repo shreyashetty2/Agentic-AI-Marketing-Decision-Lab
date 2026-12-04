@@ -1,8 +1,11 @@
 """The chat's shared state and the side dock: one conversation, shown in the sidebar on every page and in full
 on the Ask the Lab page. The model call itself stays in lib/chat.py; this only draws it."""
+import random
+
 import streamlit as st
 
 from lib.chat import ask, credentials_ok
+from lib.data import load_dataset_facts
 from lib.nav import PAGES, pages_for
 
 # Starter questions. Each answers in one go, with no follow-up question; the live eval's "starters" set
@@ -99,4 +102,35 @@ def dock() -> None:
         if question:
             with st.spinner("Working it out..."):
                 submit(question)
+            st.rerun()
+
+
+def side_guide() -> None:
+    """The sidebar on the full chat page, where the dock would repeat the chat: facts from the data that rotate by
+    themselves, how a question gets answered, a way to jump to a tool, and a "surprise me" question."""
+    facts = load_dataset_facts()
+    rate = facts["redeemed"] / facts["mailings"] * 100
+    types = facts["by_type"]
+    by_type = ", ".join(f"Type {t} {hit / n:.1%}" for t, (hit, n) in sorted(types.items()))
+    cards = [
+        ("Did you know?", f"Only <b>{rate:.1f}%</b> of {facts['mailings']:,} mailings were redeemed. Most households ignore the mailer."),
+        ("Where coupons work best", f"Redemption by campaign Type: <b>{by_type}</b>. Bigger coupon pools do better."),
+        ("A big question", "Some households would have bought anyway. Mailing them is a wasted send. Ask the Lab who they are."),
+        ("Why trust it?", "The chat only picks the calculation. <b>Tested code</b> works out every number."),
+        ("Real data", f"<b>{facts['households_mailed']:,}</b> households across <b>{facts['campaigns']}</b> past campaigns."),
+    ]
+    ticker = "".join(f'<div style="--i:{i};--n:{len(cards)}"><small>{t}</small>{body}</div>' for i, (t, body) in enumerate(cards))
+    steps = [("You ask", "in plain English"), ("Gemini picks", "the right calculation"), ("Tested code", "works out the numbers")]
+    flow = "".join(f'<div class="s" style="--i:{i}"><span>{i + 1}</span><div><b>{a}</b> {b}</div></div>' for i, (a, b) in enumerate(steps))
+    with st.sidebar:
+        st.markdown('<div class="dl-side-title"><span>\U0001F9ED</span><div><b>Your guide</b><small>Things worth knowing while you ask</small></div></div>'
+                    f'<div class="dl-ticker" style="--n:{len(cards)}">{ticker}</div>'
+                    '<div class="dl-side-h">How a question gets answered</div>'
+                    f'<div class="dl-side-steps">{flow}</div>'
+                    '<div class="dl-side-h">Or dig into a tool</div>', unsafe_allow_html=True)
+        for key in (1, 2, 3, "revenue"):
+            p = PAGES[key]
+            st.page_link(p["path"], label=p["title"], icon=p["icon"], use_container_width=True)
+        if st.button("Surprise me with a question", key="side_surprise", use_container_width=True, icon=":material/casino:"):
+            st.session_state.pending = random.choice(ASK_EXAMPLES)
             st.rerun()
