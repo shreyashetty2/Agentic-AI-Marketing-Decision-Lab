@@ -239,20 +239,18 @@ Model 3 plugs its own method (two models: mailed and not mailed) and its own eva
 │   └── workflow-drafts-and-presentations/   # slide decks and drafts shown to mentors
 ├── notebooks/                        # EDA and experiments (for any trial and pre-final notebooks prefix with name + number, e.g. john_01_eda.ipynb and remaining ones name based on function)
 ├── reports/
-│   └── figures/                      # generated charts (e.g. Model 3's Qini curve)
+│   └── figures/                      # charts used in the final report (see "Report figures" below)
 ├── validation/                       # Data Agent: standalone assumption-verification script + report
 ├── src/
 │   ├── preprocessing/                # Step 1 — Data Agent: ingest.py, build_spine.py
 │   ├── features/                     # Steps 2A/2B — Feature Agent: shared table + per-model tables
 │   ├── modeling/                     # Step 3 — owners' models (model{1,2,3}_*.py) + Modeling Agent (agent.py, brain.py)
 │   ├── evaluation/                   # Step 4 — Evaluation Agent (agent.py, metrics.py, rules.py)
-│   ├── scoring/                      # Step 5 — Scoring (not yet built)
-│   ├── api/                          # Model-serving REST API (not yet built)
-│   ├── app/                          # Step 6 — Decision Lab UI (not yet built)
-│   └── agents/                       # Step 7 — Decision Support Agent (not yet built)
-└── tests/
-    ├── preprocessing/                # Data Agent tests
-    └── features/                     # Feature Agent tests (unit + real-data acceptance)
+│   ├── lead/                         # Lead (Data Scientist) Agent: runs the four agents in order, asks, replays past days
+│   └── decision/                     # Decision Lab engine: clean table, tested menu of calculations, chat turn (assistant.py)
+├── app/                              # Steps 6-7 — Decision Lab (Streamlit): views/ (pages) and lib/ (chat, charts, style)
+├── scripts/                          # make_report_figures.py rebuilds the report's data figures from saved predictions
+└── tests/                            # preprocessing, features, modeling, evaluation, lead, decision and app tests
 ```
 
 ---
@@ -335,7 +333,7 @@ Each `model{n}_baseline.py` trains on the earliest 70% of campaigns (by `start_d
 
 The app's numbers come from `data/processed/`, which isn't in git. Two people get the same answers only when they read the same data. So for a demo, use the hosted app, where everyone reads one copy. Run it on your laptop to develop or test.
 
-**Hosted:** the `decision-lab` Cloud Run service (us-east1), behind Google sign-in. Ask Shreya to add your Google account.
+**Hosted:** the `decision-lab` Cloud Run service (us-east1), open to anyone with the link: https://decision-lab-602945884500.us-east1.run.app (no sign-in; it only holds the public, anonymized dunnhumby data).
 
 **On your laptop:**
 
@@ -360,6 +358,21 @@ python scripts/eval_decision_lab.py
 ```
 
 The numbers in an answer are computed by code, so the same question on the same data always gives the same numbers. The wording comes from Gemini and can change a little between runs. How the chat works is in `docs/agent_design/decision_lab_design.md`.
+
+### Report figures
+
+Rebuilt from the Modeling Agent's saved open-campaign predictions by `python scripts/make_report_figures.py` (the locked campaigns are never read).
+
+**How the Decision Lab answers a question** (example: campaign 18, top 20% of its list: 227 of 1,133 households, 119 forecast redemptions, 127 of 214 redeemers reached):
+
+![How the Decision Lab answers a question](reports/figures/fig2_decision_lab_architecture.png)
+
+| File | What it shows |
+|---|---|
+| `reports/figures/fig1_model1_capture.png` | Model 1: share of redeemers reached at each mailing depth (5% to 50% of each campaign's list), open campaigns 8 to 20. Baseline forest 61.3% on average, lean logistic 63.8%, "redeemed before" rule 50.2%, random 27.5%. |
+| `reports/figures/fig2_decision_lab_architecture.png` | The four steps of a chat answer and the one clean table underneath. |
+| `reports/figures/fig4_model3_xlearner_qini.png` | Model 3: Qini curve of the X-learner now in use (weighted, open campaigns): +2.0 extra buyers per 100 mailed over random (range -0.6 to +4.5, not yet conclusive), against +0.65 for the original T-learner and +1.85 for "lowest spenders first". |
+| `reports/figures/model3_qini_curve.png`, `model3_uplift_qini_curve.png` | Early, unweighted Qini curves of the original T-learner (70/30 split). They predate the X-learner; only the first is used in the report appendix. |
 
 ---
 
